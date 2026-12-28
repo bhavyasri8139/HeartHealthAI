@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HeartHealth AI | Clinical Intelligence</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body class="{% if probability %}{% if probability < 10 %}bg-low{% elif probability <= 20 %}bg-moderate{% else %}bg-high{% endif %}{% endif %}">
+
+    <div class="full-screen-container">
+        <div class="heartbeat-wrapper">
+            <i class="fas fa-heartbeat pulse"></i>
+        </div>
+
+        <div class="header">
+            <h1>HeartHealth<span>AI</span></h1>
+            <p>10-Year Cardiovascular Risk Analysis</p>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <div class="input-panel">
+                <form action="/predict" method="POST">
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label><i class="fas fa-venus-mars"></i> Gender</label>
+                            <select name="gender"><option value="1">Male</option><option value="0">Female</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-calendar-alt"></i> Age</label>
+                            <input type="number" name="age" required placeholder="Years">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-smoking"></i> Daily Cigarettes</label>
+                            <input type="number" name="cigs" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-pills"></i> BP Medication</label>
+                            <select name="bp_med"><option value="0">No</option><option value="1">Yes</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-vial"></i> Total Cholesterol</label>
+                            <input type="number" step="0.1" name="chol" required placeholder="mg/dL">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-heart"></i> Systolic BP</label>
+                            <input type="number" step="0.1" name="sys_bp" required placeholder="mmHg">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-tint"></i> Diastolic BP</label>
+                            <input type="number" step="0.1" name="dia_bp" required placeholder="mmHg">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-weight"></i> BMI</label>
+                            <input type="number" step="0.1" name="bmi" required placeholder="kg/m²">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-wave-square"></i> Resting Heart Rate</label>
+                            <input type="number" name="heart_rate" required placeholder="BPM">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-microscope"></i> Serum Glucose</label>
+                            <input type="number" step="0.1" name="glucose" required placeholder="mg/dL">
+                        </div>
+                    </div>
+
+                    <div class="clinical-advisory">
+                        <div class="advisory-title"><i class="fas fa-shield-virus"></i> CLINICAL ADVISORY</div>
+                        <p>The results provided are strictly for clinical decision support. This screening tool utilizes predictive analytics to estimate long-term cardiovascular risk. All findings should be validated by a board-certified specialist through a comprehensive physical examination and standard laboratory tests.</p>
+                    </div>
+
+                    <button type="submit" class="btn-analyze">GENERATE RISK PROFILE</button>
+                </form>
+            </div>
+
+            <div class="result-panel">
+                {% if prediction_text %}
+                <div class="result-card-modern">
+                    
+                    <div class="gauge-container">
+                        <div class="gauge-ticks">
+                            <span class="tick low-tick">0%</span>
+                            <span class="tick mod-tick">10%</span>
+                            <span class="tick high-tick">20%</span>
+                            <span class="tick end-tick">100%</span>
+                        </div>
+                        <div class="gauge-base">
+                            <div class="gauge-progress" style="transform: rotate({{ (probability / 100) * 180 }}deg)"></div>
+                            <div class="gauge-center">
+                                <span class="res-percent">{{ probability }}%</span>
+                                <span class="res-status">
+                                    {% if probability < 10 %}LOW{% elif probability <= 20 %}MODERATE{% else %}HIGH{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+                {% else %}
+                <div class="placeholder-card">
+                    <i class="fas fa-stethoscope"></i>
+                    <p>Enter patient data and click generate to view the comprehensive risk profile.</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        {% if prediction_text %}
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_labels|tojson }},
+                datasets: [{
+                    label: 'Clinical Marker Values',
+                    data: {{ chart_values|tojson }},
+                    backgroundColor: 'rgba(74, 144, 226, 0.4)',
+                    borderColor: '#4a90e2',
+                    borderWidth: 2,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+        {% endif %}
+    </script>
+</body>
+</html>
